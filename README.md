@@ -1,10 +1,5 @@
 # Dark TOBB
-
-Tek dosyalı statik site (`index.html`). Sunucu/backend gerekmez.
-
-## Render'a yükleme
-1. Render → New + → **Static Site**
-2. GitHub reposunu seç
-3. Build Command: boş bırak (veya `echo static`)
-4. Publish Directory: `.`
-5. Create Static Site
+Statik site + Supabase veritabanı.
+1. Supabase'de proje aç, `supabase.sql` içeriğini SQL Editor'de çalıştır.
+2. `config.js` içine Project URL ve anon key yaz.
+3. GitHub'a yükle, Render Static Site (Publish Directory: ./) yayınlar.
