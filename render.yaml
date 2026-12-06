@@ -1,0 +1,10 @@
+services:
+  - type: web
+    runtime: static
+    name: dark-tobb
+    buildCommand: echo "static site"
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
