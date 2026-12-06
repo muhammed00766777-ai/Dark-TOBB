@@ -111,6 +111,10 @@ function sbShim(){const c=supabase.createClient(window.SB_URL,window.SB_KEY);con
   c.from("docs").select("id,data").eq("col",n).then(({data,error})=>{if(error){fail&&fail(error);return}(data||[]).forEach(r=>m[r.id]=r);emit()});
   c.channel("c_"+n).on("postgres_changes",{event:"*",schema:"public",table:"docs",filter:"col=eq."+n},p=>{if(p.eventType==="DELETE")delete m[p.old.id];else m[p.new.id]={id:p.new.id,data:p.new.data};emit()}).subscribe()},
   doc:id=>({set:async d=>{const{error}=await c.from("docs").upsert({col:n,id,data:d});if(error)throw error},delete:async()=>{await c.from("docs").delete().match({col:n,id})}})})}}
+function prune(){if(!db||!Object.keys(D.users).length)return;let n=0;const del=(c,x)=>{if(n<100){n++;store.del(c,x.id)}};
+ const by={};Object.values(D.msgs).forEach(m=>{if(m.ch&&m.ch!=="sinavlar")(by[m.ch]=by[m.ch]||[]).push(m)});
+ Object.values(by).forEach(a=>{a.sort((x,y)=>y.ts-x.ts);a.slice(100).forEach(m=>del("msgs",m))});
+ Object.values(D.logs).sort((x,y)=>y.ts-x.ts).slice(150).forEach(x=>del("logs",x))}
 async function init(){applyPrefs();stars();phr();try{db=await claude.use("db")}catch(e){}
  if(!db&&window.supabase&&window.SB_URL&&!/BURAYA/.test(window.SB_URL)){try{db=sbShim()}catch(e){db=null}}
  if(db){["users","msgs","reps","cfg","logs","groups"].forEach(c=>db.collection(c).onSnapshot(s=>{D[c]={};s.docs.forEach(d=>D[c][d.id]={id:d.id,...d.data()});after()},()=>{}));
@@ -118,7 +122,7 @@ async function init(){applyPrefs();stars();phr();try{db=await claude.use("db")}c
  else{const ld=()=>{try{D={users:{},msgs:{},reps:{},cfg:{},logs:{},groups:{},...JSON.parse(LS("dtb")||"{}")}}catch(e){}};ld();addEventListener("storage",()=>{ld();after()});
   const sv=()=>{const m=Object.values(D.msgs).sort((a,b)=>a.ts-b.ts);while(m.length>50)delete D.msgs[m.shift().id];const l=Object.values(D.logs).sort((a,b)=>a.ts-b.ts);while(l.length>80)delete D.logs[l.shift().id];SS("dtb",JSON.stringify(D))};
   store={set:(c,id,o)=>{D[c][id]={...o,id};sv();after()},del:(c,id)=>{delete D[c][id];sv();after()}}}
- setTimeout(()=>{if(!D.users[ADM])store.set("users",ADM,{name:"admin_76",type:"p",role:"admin",ph:"",created:Date.now(),badges:[]})},4000);after()}
+ setTimeout(()=>{if(!D.users[ADM])store.set("users",ADM,{name:"admin_76",type:"p",role:"admin",ph:"",created:Date.now(),badges:[]})},4000);setTimeout(prune,8000);setInterval(prune,45000);after()}
 function after(){if(!me||!cu())return;$("login").hidden=true;$("app").hidden=false;draw()}
 const log=(t,n)=>{const id="l"+Date.now()+Math.random().toString(36).slice(2,5);store.set("logs",id,{ts:Date.now(),uid:me,name:n||(cu()||{}).name||"?",t})};
 function sysmsg(t,an,c){(c&&c!="all"?[c]:["itiraflar","sohbet"]).forEach((x,i)=>store.set("msgs","s"+Date.now()+i,{ch:x,sys:true,an:!!an,tx:t,ts:Date.now()+i,uid:"",name:""}))}
